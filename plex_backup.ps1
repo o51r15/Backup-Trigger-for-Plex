@@ -1,20 +1,35 @@
-# Configuration
-$PlexIP = "192.168.1.XX"
-$PlexToken = "XXXXXXXXXXXX"
-$LogFile = "C:\plex_backup_log.txt"
+<#
+.SYNOPSIS
+Starts a Plex Media Server database backup through the Butler API.
 
-# Build the API URL
-$Url = "http://$($PlexIP):32400/butler/BackupDatabase?X-Plex-Token=$PlexToken"
+.EXAMPLE
+.\plex_backup.ps1 -PlexHost 192.168.1.50 -PlexToken abc123
+#>
+param(
+    [string]$PlexHost = "127.0.0.1",
+    [int]$Port = 32400,
+    [string]$PlexToken = $env:PLEX_TOKEN,
+    [string]$LogFile = (Join-Path $PSScriptRoot "plex_backup.log")
+)
 
-# Execute the request and log the result
+if (-not $PlexToken) {
+    Write-Error "No Plex token. Pass -PlexToken or set the PLEX_TOKEN environment variable."
+    exit 1
+}
+
+$Url = "http://${PlexHost}:${Port}/butler/BackupDatabase"
+$Time = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+
 try {
-    Invoke-RestMethod -Uri $Url -Method Post -ErrorAction Stop
-    $Message = "$(Get-Date) - SUCCESS: Database backup triggered via API."
+    Invoke-RestMethod -Uri $Url -Method Post -Headers @{ "X-Plex-Token" = $PlexToken } -ErrorAction Stop | Out-Null
+    $Message = "$Time SUCCESS: database backup started"
+    $ExitCode = 0
 }
 catch {
-    $Message = "$(Get-Date) - ERROR: Failed to trigger backup. Details: $($_.Exception.Message)"
+    $Message = "$Time ERROR: $($_.Exception.Message)"
+    $ExitCode = 1
 }
 
-# Write to log file and screen
 Add-Content -Path $LogFile -Value $Message
 Write-Host $Message
+exit $ExitCode
