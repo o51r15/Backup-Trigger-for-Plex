@@ -1,4 +1,4 @@
-# Plex Backup Trigger
+# Backup Trigger for Plex
 
 A small PowerShell script that tells Plex Media Server to back up its database now, through the Butler API. Plex's own scheduled backup runs every three days at most; with this script and Task Scheduler you can back up daily, or more often.
 
